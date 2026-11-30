@@ -826,18 +826,18 @@ tests = ["coverage", "coveralls", "django-nose", "flake8", "isort", "mock", "nos
 
 [[package]]
 name = "django-widget-tweaks"
-version = "1.5.1"
+version = "1.6.0"
 description = "Tweak the form field rendering in templates, not in python-level form definitions."
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "django_widget_tweaks-1.5.1-py3-none-any.whl", hash = "sha256:3f5080f8365740fc1c14607498c975cbfed896dd0c40e1b563095716ee31e3b5"},
-    {file = "django_widget_tweaks-1.5.1.tar.gz", hash = "sha256:084acc9eeb5a3208f2670522de6284287973e54d54488ce6d402f4b99bc5f452"},
+    {file = "django_widget_tweaks-1.6.0-py3-none-any.whl", hash = "sha256:4c53824ae0b44f89c0a0011eada8d656647384c0dd34ba96663e47b4bd6dadbd"},
+    {file = "django_widget_tweaks-1.6.0.tar.gz", hash = "sha256:499d0f48958b14f0bfbd862467c71681e4dfc815de97069a5b6e8002fabca074"},
 ]
 
 [package.dependencies]
-django = ">=4.2"
+django = ">=5.2"
 
 [[package]]
 name = "djangorestframework"

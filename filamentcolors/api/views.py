@@ -142,14 +142,17 @@ class SwatchViewSet(ReadOnlyModelViewSet):
 
         # Apply user settings (cookies) so pagination respects global filters
         # This mirrors the behavior used by server-rendered library views.
+        # Only frontend requests send the X-FC header; direct API calls skip
+        # these filters, so unavailable swatches are included by default.
         # Do not apply when force_all=True (e.g., detail retrieve should ignore user filters).
         if not force_all:
+            is_frontend = "X-FC" in self.request.headers
             try:
                 settings_cookies = get_settings_cookies(self.request)
             except Exception:
                 settings_cookies = None
 
-            if settings_cookies:
+            if is_frontend and settings_cookies:
                 # Restrict by selected filament parent types
                 try:
                     types_qs = settings_cookies.get("types")
@@ -168,15 +171,30 @@ class SwatchViewSet(ReadOnlyModelViewSet):
                 except Exception:
                     pass
 
-                # Hide unavailable swatches unless explicitly allowed in cookies
-                try:
-                    show_unavailable = bool(
-                        settings_cookies.get("show_unavailable", False)
-                    )
-                    if not show_unavailable:
-                        queryset = queryset.filter(is_available=True)
-                except Exception:
-                    pass
+            # An explicit ?show_unavailable= query parameter always wins, for
+            # both direct API calls and frontend requests (overriding the
+            # cookie). Otherwise frontend requests follow the show-un cookie
+            # (default: hide unavailable), while direct API calls include
+            # unavailable swatches by default.
+            show_unavailable_qsp = self.request.query_params.get("show_unavailable")
+            if show_unavailable_qsp and show_unavailable_qsp != "null":
+                show_unavailable = show_unavailable_qsp.strip().lower() in (
+                    "true",
+                    "1",
+                    "yes",
+                )
+            elif is_frontend:
+                show_unavailable = bool(
+                    (settings_cookies or {}).get("show_unavailable", False)
+                )
+            else:
+                # this is the old behavior of only showing available swatches.
+                # It should change, but we need to figure out a graceful transition
+                # for people who rely on this behavior.
+                show_unavailable = False
+
+            if not show_unavailable:
+                queryset = queryset.filter(is_available=True)
 
         return queryset
 

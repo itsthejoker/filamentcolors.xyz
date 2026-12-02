@@ -116,3 +116,97 @@ def test_random_is_deterministic_within_session_and_changes_across_sessions(clie
     assert len(set(ids(p2))) == len(ids(p2))
     assert set(ids(p1)).issubset(all_ids)
     assert set(ids(p2)).issubset(all_ids)
+
+
+@pytest.mark.django_db
+def test_availability_filter_only_applies_to_frontend_requests(client):
+    mfr = get_manufacturer()
+    g = get_generic_filament_type(name="PLA")
+    ft = get_filament_type(name="TestPLA", parent_type=g)
+    available = get_swatch(
+        manufacturer=mfr,
+        filament_type=ft,
+        color_name="Available",
+        mfr_purchase_link="https://example.com/",
+    )
+    unavailable = get_swatch(
+        manufacturer=mfr,
+        filament_type=ft,
+        color_name="Unavailable",
+        mfr_purchase_link=None,
+        amazon_purchase_link=None,
+    )
+
+    # Direct API call (no X-FC header): unavailable swatches are not included.
+    # this is the current default behavior
+    data = get(client, page_size=100)
+    got = ids(data)
+    assert available.id in got
+    assert unavailable.id not in got
+
+    # Frontend call (X-FC header) without preference cookies: hidden by default.
+    data = client.get(API_BASE, {"page_size": 100}, HTTP_X_FC="true").json()
+    got = ids(data)
+    assert available.id in got
+    assert unavailable.id not in got
+
+    # Frontend call with the show-un cookie set to true: included.
+    client.cookies.load({"show-un": "true"})
+    data = client.get(API_BASE, {"page_size": 100}, HTTP_X_FC="true").json()
+    got = ids(data)
+    assert available.id in got
+    assert unavailable.id in got
+
+    # Frontend call with the show-un cookie set to false: hidden.
+    client.cookies.load({"show-un": "false"})
+    data = client.get(API_BASE, {"page_size": 100}, HTTP_X_FC="true").json()
+    got = ids(data)
+    assert available.id in got
+    assert unavailable.id not in got
+
+
+@pytest.mark.django_db
+def test_show_unavailable_query_param(client):
+    mfr = get_manufacturer()
+    g = get_generic_filament_type(name="PLA")
+    ft = get_filament_type(name="TestPLA", parent_type=g)
+    available = get_swatch(
+        manufacturer=mfr,
+        filament_type=ft,
+        color_name="Available",
+        mfr_purchase_link="https://example.com/",
+    )
+    unavailable = get_swatch(
+        manufacturer=mfr,
+        filament_type=ft,
+        color_name="Unavailable",
+        mfr_purchase_link=None,
+        amazon_purchase_link=None,
+    )
+
+    def got_ids(**params):
+        return ids(get(client, page_size=100, **params))
+
+    # Direct API call: unavailable not included by default, and the QSP can hide them.
+    assert unavailable.id not in got_ids()
+    assert unavailable.id in got_ids(show_unavailable="true")
+    assert unavailable.id not in got_ids(show_unavailable="false")
+    assert available.id in got_ids(show_unavailable="false")
+    # "null"/empty are treated as absent
+    assert unavailable.id not in got_ids(show_unavailable="null")
+
+    # Frontend call: the QSP trumps cookie
+    client.cookies.load({"show-un": "false"})
+    assert unavailable.id not in ids(
+        client.get(API_BASE, {"page_size": 100}, HTTP_X_FC="true").json()
+    )
+    data = client.get(
+        API_BASE, {"page_size": 100, "show_unavailable": "true"}, HTTP_X_FC="true"
+    ).json()
+    assert available.id in ids(data) and unavailable.id in ids(data)
+
+    client.cookies.load({"show-un": "true"})
+    data = client.get(
+        API_BASE, {"page_size": 100, "show_unavailable": "false"}, HTTP_X_FC="true"
+    ).json()
+    assert available.id in ids(data) and unavailable.id not in ids(data)

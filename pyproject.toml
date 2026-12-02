@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "filamentcolors"
-version = "4.17.1"
+version = "4.17.2"
 description = "The source code for a small website to compare pieces of printed filament."
 authors = ["Joe Kaufeld <opensource@joekaufeld.com>"]
 license = "MIT"
@@ -40,6 +40,8 @@ bugsnag = "^4.7.1"
 bs4 = "^0.0.2"
 altcha = ">=1,<3"
 html2image = "^2.0.7"
+django-q2 = "^1.11.1"
+blessed = "^1.52.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.1"

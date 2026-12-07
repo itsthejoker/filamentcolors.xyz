@@ -22,6 +22,7 @@ from filamentcolors.colors import convert_short_to_full_hex, is_hex, is_short_he
 from filamentcolors.exceptions import UnknownSlugOrID
 from filamentcolors.helpers import (
     ErrorStatusResponse,
+    annotate_with_calculated_td,
     apply_color_family_filter,
     apply_filament_parent_type_filter,
     apply_manufacturer_filter,
@@ -122,6 +123,28 @@ def librarysort(
     items = apply_manufacturer_filter(items, mfr_str, resolve=True, strict=True)
     items = apply_filament_parent_type_filter(items, f_type_str)
     items = apply_td_range_filter(items, td_range, treat_full_as_no_filter=True)
+
+    # If the user searched for something, check whether any matching swatches
+    # are currently hidden because their settings hide unavailable swatches.
+    # If so, the template shows an alert offering to enable them and re-search.
+    if filter_str and not is_hex_search and not data["user_settings"]["show_unavailable"]:
+        hidden = annotate_with_calculated_td(
+            Swatch.objects.filter(
+                published=True,
+                replaced_by__isnull=True,
+                amazon_purchase_link__isnull=True,
+                mfr_purchase_link__isnull=True,
+                filament_type__parent_type__in=data["user_settings"]["types"],
+                manufacturer__in=data["user_settings"]["mfr_whitelist"],
+            )
+        )
+        hidden = filter_qs_by_search_string(hidden, filter_str)
+        hidden = apply_color_family_filter(hidden, color_family_str)
+        hidden = apply_manufacturer_filter(hidden, mfr_str)
+        hidden = apply_filament_parent_type_filter(hidden, f_type_str)
+        hidden = apply_td_range_filter(hidden, td_range, treat_full_as_no_filter=True)
+        if count := hidden.count():
+            data["hidden_unavailable_results_count"] = count
 
     if method == "type":
         items = items.order_by("filament_type")

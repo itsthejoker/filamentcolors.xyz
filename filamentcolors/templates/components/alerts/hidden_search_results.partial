@@ -6,7 +6,7 @@
           <h4 class="alert-heading">Some results are hidden by your settings</h4>
           <p>
             Your search matched {{ hidden_unavailable_results_count }}
-            swatch{{ hidden_unavailable_results_count|pluralize }} that
+            swatch{{ hidden_unavailable_results_count|pluralize:"es" }} that
             {{ hidden_unavailable_results_count|pluralize:"is,are" }} currently unavailable
             for purchase. These are currently hidden, but you can change this setting by
             toggling "show unavailable filaments"

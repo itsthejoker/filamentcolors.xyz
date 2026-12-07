@@ -1,0 +1,28 @@
+{% if hidden_unavailable_results_count %}
+  <div class="container mb-4" id="hiddenSearchResultsAlert">
+    <div class="row">
+      <div class="col-lg-8 mx-auto">
+        <div class="alert alert-warning text-center mb-0" role="alert">
+          <h4 class="alert-heading">Some results are hidden by your settings</h4>
+          <p>
+            Your search matched {{ hidden_unavailable_results_count }}
+            swatch{{ hidden_unavailable_results_count|pluralize }} that
+            {{ hidden_unavailable_results_count|pluralize:"is,are" }} currently unavailable
+            for purchase. These are currently hidden, but you can change this setting by
+            toggling "show unavailable filaments"
+            <span style="cursor: pointer; text-decoration: underline;" onclick="(function(){ $('#settingsModal').modal('show')})();">in your settings panel</span>
+            or by clicking the button below.
+          </p>
+          <button
+            type="button"
+            class="btn btn-primary btn-lg"
+            id="showUnavailableResultsButton"
+            onclick="createCookie('show-un', 'true', 365); if (document.getElementById('filterInput')) { document.body.dispatchEvent(new Event('fireSearch')); } else { window.location.reload(); }"
+          >
+            Show unavailable swatches &amp; search again
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}

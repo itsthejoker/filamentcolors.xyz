@@ -161,3 +161,100 @@ def test_hex_search_with_random_sort(prep_mock, rf) -> None:
     # Should find the red swatch and not crash
     assert red in swatches
     assert data.get("is_hex_search") is True
+
+
+@patch("filamentcolors.views.prep_request")
+def test_hidden_unavailable_search_results(prep_mock, rf) -> None:
+    available = get_swatch(color_name="Blue")
+    unavailable = get_swatch(
+        color_name="Blue Steel", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    # no show-un cookie means unavailable swatches are hidden
+    request = rf.get("/?f=blue")
+    librarysort(request)
+    prep_mock.assert_called()
+    data = prep_mock.call_args[0][2]
+    swatches = data["swatches"].object_list
+    assert available in swatches
+    assert unavailable not in swatches
+    assert data["hidden_unavailable_results_count"] == 1
+
+
+@patch("filamentcolors.views.prep_request")
+def test_hidden_unavailable_search_results_not_counted_when_shown(prep_mock, rf) -> None:
+    get_swatch(color_name="Blue")
+    unavailable = get_swatch(
+        color_name="Blue Steel", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    request = rf.get("/?f=blue")
+    request.COOKIES["show-un"] = "true"
+    librarysort(request)
+    prep_mock.assert_called()
+    data = prep_mock.call_args[0][2]
+    swatches = data["swatches"].object_list
+    assert unavailable in swatches
+    assert "hidden_unavailable_results_count" not in data
+
+
+@patch("filamentcolors.views.prep_request")
+def test_hidden_unavailable_search_results_none_matching(prep_mock, rf) -> None:
+    get_swatch(color_name="Blue")
+    get_swatch(
+        color_name="Red", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    request = rf.get("/?f=blue")
+    librarysort(request)
+    prep_mock.assert_called()
+    data = prep_mock.call_args[0][2]
+    assert "hidden_unavailable_results_count" not in data
+
+
+@patch("filamentcolors.views.prep_request")
+def test_hidden_unavailable_search_results_not_a_hex_search(prep_mock, rf) -> None:
+    get_swatch(
+        color_name="Blue", hex_color="0000FF",
+        mfr_purchase_link=None, amazon_purchase_link=None,
+    )
+    request = rf.get("/?f=%230000FE")
+    librarysort(request)
+    prep_mock.assert_called()
+    data = prep_mock.call_args[0][2]
+    assert data.get("is_hex_search") is True
+    assert "hidden_unavailable_results_count" not in data
+
+
+@patch("filamentcolors.views.prep_request")
+def test_hidden_unavailable_search_results_not_without_search(prep_mock, rf) -> None:
+    get_swatch(
+        color_name="Blue", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    request = rf.get("/")
+    librarysort(request)
+    prep_mock.assert_called()
+    data = prep_mock.call_args[0][2]
+    assert "hidden_unavailable_results_count" not in data
+
+
+def test_hidden_unavailable_alert_renders_in_library_page(client) -> None:
+    from django.test import Client
+
+    get_swatch(color_name="Blue")
+    get_swatch(
+        color_name="Blue Steel", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    response = client.get("/library/?f=blue")
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert 'id="hiddenSearchResultsAlert"' in content
+    assert 'id="showUnavailableResultsButton"' in content
+    assert "Show unavailable swatches" in content
+
+
+def test_hidden_unavailable_alert_hidden_when_pref_on(client) -> None:
+    get_swatch(
+        color_name="Blue Steel", mfr_purchase_link=None, amazon_purchase_link=None
+    )
+    client.cookies.load({"show-un": "true"})
+    response = client.get("/library/?f=blue")
+    assert response.status_code == 200
+    assert 'id="hiddenSearchResultsAlert"' not in response.content.decode()

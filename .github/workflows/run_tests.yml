@@ -16,7 +16,7 @@ jobs:
       with:
         python-version: 3.14
     - name: Run image
-      uses: abatilo/actions-poetry@v3
+      uses: abatilo/actions-poetry@v4
       with:
         poetry-version: latest
     - name: Install dependencies

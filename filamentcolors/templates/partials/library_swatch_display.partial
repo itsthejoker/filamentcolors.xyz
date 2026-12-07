@@ -3,6 +3,8 @@
   <span id="{{ FC_NO_MORE_CONSTANT }}" style="display: none;"></span>
 {% endif %}
 
+{% include 'components/alerts/hidden_search_results.partial' %}
+
 {% if swatches %}
   {% if previous_pages_to_render %}
     <script>window.infiniteScrollStartPage = {{ requested_page }}</script>

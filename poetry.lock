@@ -2506,14 +2506,14 @@ files = [
 
 [[package]]
 name = "sorl-thumbnail"
-version = "13.5.0"
+version = "13.5.1"
 description = "Thumbnails for Django, made in the template on first use with Pillow, libvips or ImageMagick, stored on any Django storage"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "sorl_thumbnail-13.5.0-py3-none-any.whl", hash = "sha256:e8965d2f64bd1ee363951641b0fa2b0dd3535de380561171f8fe03c9ccc24b6a"},
-    {file = "sorl_thumbnail-13.5.0.tar.gz", hash = "sha256:7cf37e66844922cf454d04640072740deac7ce4a98db5df62ecd5bc4d9c61937"},
+    {file = "sorl_thumbnail-13.5.1-py3-none-any.whl", hash = "sha256:654b36debfb142aeab8db8651780d1de473c353f0596f389fe9997ecf8f2d635"},
+    {file = "sorl_thumbnail-13.5.1.tar.gz", hash = "sha256:89fd9eac116172399cf92d4c2393ab1acd29452514840ef0844048e0557accea"},
 ]
 
 [package.extras]

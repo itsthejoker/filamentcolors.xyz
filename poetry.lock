@@ -896,14 +896,14 @@ tests = ["coverage", "coveralls", "django-nose", "flake8", "isort", "mock", "nos
 
 [[package]]
 name = "django-widget-tweaks"
-version = "1.6.0"
+version = "1.7.0"
 description = "Tweak the form field rendering in templates, not in python-level form definitions."
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "django_widget_tweaks-1.6.0-py3-none-any.whl", hash = "sha256:4c53824ae0b44f89c0a0011eada8d656647384c0dd34ba96663e47b4bd6dadbd"},
-    {file = "django_widget_tweaks-1.6.0.tar.gz", hash = "sha256:499d0f48958b14f0bfbd862467c71681e4dfc815de97069a5b6e8002fabca074"},
+    {file = "django_widget_tweaks-1.7.0-py3-none-any.whl", hash = "sha256:0042d53f3a281e948595f87cb465fa173d0281066c781ccef67fdb8e94cdce90"},
+    {file = "django_widget_tweaks-1.7.0.tar.gz", hash = "sha256:e218a91ea6ee287fe441d8ef601db1f847ab6bb4b3b655a4425d661325724dea"},
 ]
 
 [package.dependencies]

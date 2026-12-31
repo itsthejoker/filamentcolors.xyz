@@ -17,3 +17,4 @@ MIDDLEWARE = [
 
 ENVIRONMENT = "testing"
 POST_TO_SOCIAL_MEDIA = False
+Q_CLUSTER["sync"] = True

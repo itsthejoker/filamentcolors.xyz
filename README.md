@@ -27,16 +27,38 @@ POST_TO_SOCIAL_MEDIA = False
 
 The settings router (`filamentcolors/settings/routing.py`) looks for this file on startup. If it can't find it, it falls back to production settings, which is much less fun to debug with.
 
-Then fill the database with fake data and start the server:
+Then fill the database with fake data:
 
 ```shell
 poetry run python manage.py seed_swatches
-make run
 ```
 
 `seed_swatches` runs migrations, asks you to create a superuser, imports the Pantone and RAL reference colors, and generates a pile of made-up manufacturers and swatches. It takes a minute. Once it finishes, the site lives at http://localhost:8000 and the admin at http://localhost:8000/admin/.
 
-If you only want an empty database, `make migrate` does that instead.
+If you only want an empty database, run `make migrate` instead. Start the website and its background worker in separate terminals:
+
+```shell
+make run
+```
+
+```shell
+poetry run python manage.py qcluster
+```
+
+Apply database migrations with `poetry run python manage.py migrate` before starting or deploying the web and worker processes. The worker is required for publish-triggered cache refreshes and the hourly recovery schedule; it uses the default Django database, so it must run with the same settings and database as the website.
+
+In Django admin, use the Django Q **Queued tasks**, **Scheduled tasks**, **Successful tasks**, and **Failed tasks** panels to monitor refreshes. Inspect a failed task’s result for its error, then select it and use the admin action to resubmit it. Successful task records are retained up to the configured limit; failures remain available for investigation.
+
+For production, install and enable the worker service once on the server, from the application deployment directory:
+
+```shell
+sudo install -m 0644 extras/qcluster.service /etc/systemd/system/qcluster.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now qcluster
+sudo systemctl status qcluster
+```
+
+The unit follows the deployment paths and account used by `extras/gunicorn.service` (`/root/app`, `root`, and `www-data`). `extras/restart_app.sh` restarts Gunicorn and the Django-Q worker before Nginx during subsequent deployments; `extras/update.sh` invokes that script after applying migrations and collecting static files.
 
 ### Where things live
 
@@ -55,6 +77,7 @@ If you only want an empty database, `make migrate` does that instead.
 
 - `make run` starts the dev server
 - `make migrate` applies migrations
+- `poetry run python manage.py qcluster` runs the background task worker
 - `make tests` runs the test suite with coverage (HTML report lands in `htmlcov/`)
 - `make test_all` also runs the Playwright browser tests (run `poetry run playwright install` once first)
 - `make pretty` runs black and isort
@@ -103,6 +126,7 @@ The API is free and public at https://filamentcolors.xyz/api/. If you build some
 | `manufacturer__slug`               | `manufacturer__slug=prusa`             | Add `__in` to pass a comma-separated list                                                   |
 | `filament_type__parent_type__slug` | `filament_type__parent_type__slug=pla` | Also supports `__in`                                                                        |
 | `td`                               | `td=0-30`                              | Transmission distance range as `min-max`                                                    |
+| `show_unavailable`                 | `show_unavailable=false`               | Set to `true`/`false` to include or hide swatches with no purchase link. Overrides everything else. |
 | `page`, `page_size`                | `page_size=50`                         | Pages default to 15 swatches; you can ask for up to 100                                     |
 
 Some examples:

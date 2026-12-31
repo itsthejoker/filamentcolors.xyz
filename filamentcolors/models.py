@@ -1153,22 +1153,11 @@ class Swatch(models.Model, DistanceMixin, CSSMixin):
             self.closest_2 = self
 
     def refresh_cache_if_needed(self) -> None:
-        """
-        Because we're caching all the color swatches on every entry in the db,
-        we need to know if we should refresh these from time to time. We can
-        check by seeing the last time we added a swatch to the library; if the
-        cache hasn't been updated since we've added a new swatch, go ahead and
-        update all the entries.
+        """Synchronously repair stale default matches when a detail page needs them."""
+        from filamentcolors.tasks import refresh_swatch_cache
 
-        These will only be used if the user has the default settings on the
-        front end.
-        """
-        latest_swatch = Swatch.objects.filter(published=True).latest("date_published")
-        if latest_swatch.date_published > self.last_cache_update:
-            library = Swatch.objects.filter(published=True)
-            self.update_all_color_matches(library)
-            self.last_cache_update = timezone.now()
-            self.save()
+        if refresh_swatch_cache(self):
+            self.refresh_from_db()
 
     def update_all_color_matches(
         self, library: QuerySet, include_third_party=False
@@ -1374,6 +1363,30 @@ class Swatch(models.Model, DistanceMixin, CSSMixin):
     def save(self, *args, **kwargs):
         skip_asset_generation = kwargs.pop("skip_asset_generation", False)
         rebuild_matches = False
+        database = kwargs.get("using") or self._state.db
+        should_enqueue_cache_refresh = self.published and (
+            self._state.adding
+            or not Swatch.objects.using(database)
+            .filter(pk=self.pk, published=True)
+            .exists()
+        )
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "published" not in update_fields:
+            should_enqueue_cache_refresh = False
+
+        def enqueue_cache_refresh_after_commit():
+            if not should_enqueue_cache_refresh:
+                return
+
+            def enqueue_cache_refresh():
+                from django_q.tasks import async_task
+
+                async_task(
+                    "filamentcolors.tasks.refresh_published_swatch_caches",
+                    task_name="Published swatch cache refresh",
+                )
+
+            transaction.on_commit(enqueue_cache_refresh, using=database)
 
         if self.replaced_by:
             if self.replaced_by.id == self.id:
@@ -1408,6 +1421,7 @@ class Swatch(models.Model, DistanceMixin, CSSMixin):
         if skip_asset_generation:
             self.set_slug()
             super(Swatch, self).save(*args, **kwargs)
+            enqueue_cache_refresh_after_commit()
             return
 
         if self.card_img or not self.published:
@@ -1418,6 +1432,7 @@ class Swatch(models.Model, DistanceMixin, CSSMixin):
             # more information.
             self.set_slug()
             super(Swatch, self).save(*args, **kwargs)
+            enqueue_cache_refresh_after_commit()
             return
         else:
             # For newly published swatches without prebuilt assets, persist first
@@ -1449,6 +1464,7 @@ class Swatch(models.Model, DistanceMixin, CSSMixin):
                 # Persist generated assets and derived fields
                 safe_kwargs = {k: v for k, v in kwargs.items() if k != "force_insert"}
                 super(Swatch, self).save(*args, **safe_kwargs)
+                enqueue_cache_refresh_after_commit()
 
     def __str__(self):
         try:

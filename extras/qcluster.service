@@ -1,0 +1,15 @@
+[Unit]
+Description=Django Q cluster for filamentcolors.xyz
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=www-data
+WorkingDirectory=/root/app
+ExecStart=/root/app/.venv/bin/python manage.py qcluster
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

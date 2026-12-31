@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "corsheaders",
     "debug_toolbar",
+    "django_q",
     "taggit",
     "widget_tweaks",
     "filamentcolors",
@@ -111,6 +112,20 @@ DATABASES = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
     }
+}
+
+Q_CLUSTER = {
+    "name": "filamentcolors",
+    "workers": 1,
+    "recycle": 100,
+    "timeout": 3600,
+    "retry": 3660,
+    "max_attempts": 3,
+    "save_limit": 250,
+    "queue_limit": 10,
+    "label": "FilamentColors Tasks",
+    "orm": "default",
+    "catch_up": False,
 }
 
 

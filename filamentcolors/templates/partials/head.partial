@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{% static 'vendored/css/toastify.css' %}">
 <link rel="stylesheet" href="{% static 'vendored/icomoon/style.css' %}?v=2">
 <link rel="stylesheet" href="{% static 'vendored/css/bootstrap.min.css' %}">
-<link rel="stylesheet" href="{% static 'css/main.css' %}?v=15">
+<link rel="stylesheet" href="{% static 'css/main.css' %}?v=16">
 <link rel="stylesheet" href="{% static 'vendored/css/material_icons.css' %}">
 
 <style>
@@ -207,8 +207,11 @@
   function lazyloadimages() {
     const images = document.querySelectorAll("img.lazy-load-image[data-src]");
 
+    // Collections load every image up front so that they're ready for printing.
+    const eager = document.querySelector("#swatch-container[data-eager-images]") !== null;
+
     // Fallback for very old browsers: just do the minimal-change approach
-    if (!("IntersectionObserver" in window)) {
+    if (eager || !("IntersectionObserver" in window)) {
       images.forEach(preloadAndSwap);
       return;
     }
@@ -229,7 +232,7 @@
     images.forEach((img) => io.observe(img));
 
     function preloadAndSwap(img) {
-      img.setAttribute("loading", "lazy");
+      img.setAttribute("loading", eager ? "eager" : "lazy");
       img.setAttribute("decoding", "async");
 
       const realSrc = img.getAttribute("data-src");
@@ -256,6 +259,17 @@
       preloader.src = realSrc;
     }
   }
+
+  // Stamp printouts with the visitor's local time at the moment they print.
+  window.addEventListener("beforeprint", () => {
+    const el = document.getElementById("printTimestamp");
+    if (el) {
+      el.textContent = new Date().toLocaleString(undefined, {
+        dateStyle: "long",
+        timeStyle: "short"
+      });
+    }
+  });
 
   function tooltips() {
     // wipe the tooltips and popovers if they're loaded so that they don't screw

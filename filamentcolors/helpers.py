@@ -424,12 +424,14 @@ def is_searchbar_request(request: HttpRequest) -> bool:
 
 
 def get_swatch_paginator(
-    request: HttpRequest, items: QuerySet[Swatch]
+    request: HttpRequest, items: QuerySet[Swatch], single_page: bool = False
 ) -> dict[str, Any]:
+    """Paginate `items`; `single_page` puts everything on page one instead."""
     paginator_data = {}
-    paginator = Paginator(items, settings.PAGINATION_COUNT)
+    per_page = max(len(items), 1) if single_page else settings.PAGINATION_COUNT
+    paginator = Paginator(items, per_page)
     paginator_data.update({"paginator": paginator})
-    requested_page = request.GET.get("p", None)
+    requested_page = None if single_page else request.GET.get("p", None)
     requested_page = get_paginator_page(requested_page, 1)
     is_infinite = is_infinite_scroll_request(request)
 

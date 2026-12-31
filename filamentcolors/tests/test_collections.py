@@ -1,6 +1,9 @@
 from unittest.mock import patch
 
 import pytest
+from django.conf import settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from filamentcolors.tests.helpers import get_swatch
 from filamentcolors.views import swatch_collection
@@ -105,3 +108,24 @@ def test_collection_name_is_escaped(client, prefix) -> None:
     )
     assert response.status_code == 200
     assert "<script>alert(1)" not in response.text
+
+
+def test_collection_renders_every_swatch(client) -> None:
+    """Large collections aren't paginated and ignore the user's library settings."""
+    swatches = [
+        get_swatch(color_name=f"Swatch {i}", mfr_purchase_link=None) for i in range(20)
+    ]
+    ids = ",".join(str(s.id) for s in swatches)
+    response = client.get(f"/library/collection/{ids}/")
+    assert response.text.count("<swatch-card") == 20
+    assert response.context[settings.FC_NO_MORE] is True
+
+
+def test_collection_query_count_does_not_grow(
+    client, django_assert_max_num_queries
+) -> None:
+    ids = [str(get_swatch(color_name=f"Swatch {i}").id) for i in range(20)]
+    with CaptureQueriesContext(connection) as small:
+        client.get(f"/library/collection/{ids[0]}/")
+    with django_assert_max_num_queries(len(small)):
+        client.get(f"/library/collection/{','.join(ids)}/")

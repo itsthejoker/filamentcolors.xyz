@@ -18,9 +18,14 @@
       {% include "components/buttons/collection_edit_button.partial" %}
     {% endif %}
     {% include 'components/alerts/manufacturer_library_unavailable_swatches_notice.partial' %}
-    <div id="swatch-container" data-json-pagination="true" {% if FC_NO_MORE %}data-{{ FC_NO_MORE_CONSTANT }}="true"{% endif %}>
+    <div id="swatch-container" {% if show_collection_edit_button %}data-eager-images="true"{% endif %} data-json-pagination="true" {% if FC_NO_MORE %}data-{{ FC_NO_MORE_CONSTANT }}="true"{% endif %}>
       {% include "partials/library_swatch_display.partial" %}
     </div>
+    {% if show_collection_edit_button %}
+      <p class="d-none d-print-block text-center small mt-4 mb-0">
+        Generated from FilamentColors.xyz on <span id="printTimestamp"></span>
+      </p>
+    {% endif %}
   </div>
 
   {% include 'components/buttons/multiselect_button.partial' %}

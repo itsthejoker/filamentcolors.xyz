@@ -1,4 +1,4 @@
-<div id="alertContainer" class="sticky-top">
+<div id="alertContainer" class="sticky-top d-print-none">
   <div
     class="alert alert-primary {% if navbar_message_allow_dismissal %}alert-dismissible {% endif %}fade show rounded-0 mb-0"
     id="{{ navbar_message_id|default:'navbarMessage1' }}"

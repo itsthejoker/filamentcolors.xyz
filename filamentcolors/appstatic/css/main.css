@@ -984,3 +984,77 @@ svg {
       max-height: 300px;
     }
 }
+
+/* Printing, mostly for collections.
+The `!important`s are needed to make Masonry play along. */
+@media print {
+    html[data-bs-theme] {
+        color-scheme: light;
+        --bs-body-bg: #fff;
+        --bs-body-color: #000;
+    }
+
+    html[data-bs-theme] .cardBox a,
+    html[data-bs-theme] .card-text {
+        color: #000;
+    }
+
+    .container {
+        max-width: none;
+        padding: 0;
+        margin-top: 0 !important;
+    }
+
+    .toastify,
+    .fouc-spinner-container,
+    .overlay,
+    .offcanvas,
+    .modal,
+    .modal-backdrop,
+    .tooltip,
+    .popover,
+    .infinity-loader-wheel,
+    #djDebug {
+        display: none !important;
+    }
+
+    /* Two columns on Letter / A4 portrait and smaller, more as the paper widens. */
+    #deck-of-many-things {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(3in, 45%), 1fr));
+        gap: 0.2in;
+        height: auto !important;
+        margin: 0;
+    }
+
+    #deck-of-many-things .swatchbox {
+        position: static !important;
+        width: auto;
+        max-width: none;
+        margin: 0 !important;
+        padding: 0;
+        /* Masonry animates cards when the page resizes, which printing can trigger */
+        transform: none !important;
+        transition: none !important;
+        break-inside: avoid;
+    }
+
+    #deck-of-many-things swatch-card {
+        display: block;
+        height: 100%;
+    }
+
+    #deck-of-many-things .swatchcard {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 100%;
+        margin: 0 !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        transform: none !important;
+        transition: none !important;
+        /* browsers drop background colors by default, and those are kinda the point */
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

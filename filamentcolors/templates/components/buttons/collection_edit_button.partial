@@ -1,4 +1,4 @@
-<div class="container mb-4">
+<div class="container mb-4 d-print-none">
   <div class="text-center">
     <p>Bookmark this page or copy the URL to save your new collection!</p>
   </div>

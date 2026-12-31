@@ -1,6 +1,6 @@
 {% load static %}
 
-<nav class="navbar sticky-top navbar-expand-lg bg-body-tertiary" id="navbar">
+<nav class="navbar d-print-none sticky-top navbar-expand-lg bg-body-tertiary" id="navbar">
   <div class="container-fluid">
     <a
       class="navbar-brand"

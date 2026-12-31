@@ -221,7 +221,12 @@ def librarysort(
 
     # this loads the data obj with everything needed to render
     # the swatches
-    data |= get_swatch_paginator(request, items)
+    # Collections are rendered whole. The user picked these swatches explicitly, so
+    # the API's settings-based filters must not drop any from later pages, and
+    # printing only includes what is already on the page.
+    data |= get_swatch_paginator(
+        request, items, single_page=bool(data.get("collection_ids"))
+    )
 
     if is_infinite_scroll_request(request):
         # don't render the rest of the page, just the cards
@@ -255,8 +260,8 @@ def librarysort(
     if forced_cf and not params_minus_filter.get("cf"):
         params_minus_filter["cf"] = forced_cf
 
-    # If we're rendering a Collection page, include the exact IDs so the
-    # JSON paginator will constrain subsequent API requests to only these.
+    # If we're rendering a Collection page, include the exact IDs so that any
+    # API request built from these filters is constrained to only these.
     collection_ids = data.get("collection_ids")
     if collection_ids:
         params_minus_filter["id__in"] = collection_ids
@@ -410,7 +415,11 @@ def swatch_collection(request: HttpRequest, ids: str) -> HttpResponse:
     title = collection_name or DEFAULT_COLLECTION_NAME
 
     # Now, refetch the collection with the updated ids
-    collection = Swatch.objects.filter(id__in=cleaned_ids, published=True)
+    collection = annotate_with_calculated_td(
+        Swatch.objects.filter(id__in=cleaned_ids, published=True).select_related(
+            "manufacturer", "filament_type"
+        )
+    )
 
     # Because we modified the list of IDs if we had a replaced swatch, when we send
     # the updated list along with the button, the Edit button will transparently

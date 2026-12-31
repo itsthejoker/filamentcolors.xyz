@@ -1,7 +1,7 @@
 {% include 'modals/patreon_modal.partial' %}
 {% load static %}
 
-<footer class="page-footer pt-4">
+<footer class="page-footer d-print-none pt-4">
   <div class="container my-3">
     <hr>
     <div class="row">

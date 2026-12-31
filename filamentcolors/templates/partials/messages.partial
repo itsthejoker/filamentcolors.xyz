@@ -1,4 +1,4 @@
-<div class="my-3">
+<div class="my-3 d-print-none">
   {% for message in messages %}
     <div class="alert alert-dismissible fade show
     {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}

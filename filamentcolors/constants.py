@@ -462,3 +462,6 @@ COLOR_FAMILY_ASSOCIATIONS = {
     "yellow": [YELLOW, None],
     "yellowgreen": [GREEN, None],
 }
+
+DEFAULT_COLLECTION_NAME = "Your Collection"
+COLLECTION_NAME_MAX_LENGTH = 100

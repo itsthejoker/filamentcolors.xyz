@@ -481,6 +481,7 @@ var SwatchTray = class SwatchTray {
     trayCancelBtn.on("click touchstart", (evt) => {
       window.multiselect.swatchTray.clear();
       window.preselected = [];
+      window.collectionName = "";
       window.multiselect.exitCollectionMode();
       return false;  // stop propogation
     });
@@ -651,7 +652,11 @@ if (!$(document.body).hasClass("popoverRemoveDelegated")) {
 
 $(".go-button").on("click", function (evt) {
   window.collectionModeEnabled = false;
-  const url = window.location.origin + "/library/collection/" + window.multiselect.swatchTray.swatches.map(item => item.objId).join();
+  let url = window.location.origin + "/library/collection/" + window.multiselect.swatchTray.swatches.map(item => item.objId).join() + "/";
+  if (window.collectionName) {
+    // keep the custom name when editing an existing collection
+    url += "?name=" + encodeURIComponent(window.collectionName);
+  }
   window.location.assign(url);
 });
 

@@ -91,11 +91,13 @@
     window.multiselectArray = {{ preselect_collection }};
     window.preselected = {{ preselect_collection }};
     window.preselected_data = {{ preselect_data|safe }};
+    window.collectionName = "{{ collection_name|escapejs }}";
     window.collectionModeEnabled = true;
   {% else %}
     window.preselected = "";
     window.preselected_data = "";
+    window.collectionName = "";
   {% endif %}
 </script>
 
-<script src="{% static 'js/multiselect.js' %}?v=1"></script>
+<script src="{% static 'js/multiselect.js' %}?v=2"></script>

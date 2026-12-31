@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from filamentcolors.tests.helpers import get_swatch
 from filamentcolors.views import swatch_collection
 
@@ -54,3 +56,52 @@ def test_collection_view_with_redirect_2(prep_mock, rf) -> None:
     assert swatch1 not in returned_swatches
     assert swatch2 in returned_swatches
     assert swatch3 in returned_swatches
+
+
+@pytest.mark.parametrize("query", [{}, {"name": ""}, {"name": "   "}])
+def test_collection_default_name(client, query) -> None:
+    swatch = get_swatch()
+    response = client.get(f"/library/collection/{swatch.id}/", query)
+    assert response.status_code == 200
+    assert response.context["h1_title"] == "Your Collection"
+    assert response.context["title"] == "Your Collection"
+    assert f'hx-get="/library/collection/edit/{swatch.id}/"' in response.text
+
+
+def test_collection_custom_name(client) -> None:
+    swatch = get_swatch()
+    response = client.get(
+        f"/library/collection/{swatch.id}/", {"name": " Reds & 50/50 🎨 "}
+    )
+    assert "<title>Reds &amp; 50/50 🎨</title>" in response.text
+    assert "Reds &amp; 50/50 🎨</h1>" in response.text
+    # the name has to follow the user into the edit page
+    assert (
+        f"/library/collection/edit/{swatch.id}/"
+        "?name=Reds%20%26%2050%2F50%20%F0%9F%8E%A8" in response.text
+    )
+
+
+def test_collection_name_survives_missing_trailing_slash(client) -> None:
+    swatch = get_swatch()
+    response = client.get(
+        f"/library/collection/{swatch.id}?name=Garage+Shelf", follow=True
+    )
+    assert response.context["h1_title"] == "Garage Shelf"
+
+
+def test_collection_name_is_truncated(client) -> None:
+    swatch = get_swatch()
+    response = client.get(f"/library/collection/{swatch.id}/", {"name": "a" * 500})
+    assert response.context["h1_title"] == "a" * 100
+
+
+@pytest.mark.parametrize("prefix", ["", "edit/"])
+def test_collection_name_is_escaped(client, prefix) -> None:
+    swatch = get_swatch()
+    payload = '"</script><script>alert(1)</script>'
+    response = client.get(
+        f"/library/collection/{prefix}{swatch.id}/", {"name": payload}
+    )
+    assert response.status_code == 200
+    assert "<script>alert(1)" not in response.text

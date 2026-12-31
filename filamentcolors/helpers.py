@@ -29,6 +29,7 @@ from filamentcolors import (
 )
 from filamentcolors import status as status_codes
 from filamentcolors.colors import clamp
+from filamentcolors.constants import COLLECTION_NAME_MAX_LENGTH
 from filamentcolors.exceptions import UnknownSlugOrID
 from filamentcolors.models import (
     DeadLink,
@@ -223,6 +224,11 @@ def clean_collection_ids(ids: str) -> list[int]:
         except ValueError:
             continue
     return cleaned_ids
+
+
+def clean_collection_name(name: str | None) -> str:
+    """Normalize a user-supplied collection name; empty means "use the default"."""
+    return " ".join((name or "").split())[:COLLECTION_NAME_MAX_LENGTH].strip()
 
 
 def debug_check_for_cookies(r: HttpRequest):

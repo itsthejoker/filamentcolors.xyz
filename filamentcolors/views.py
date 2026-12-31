@@ -19,6 +19,7 @@ from plotly import graph_objects
 
 from filamentcolors import status
 from filamentcolors.colors import convert_short_to_full_hex, is_hex, is_short_hex
+from filamentcolors.constants import COLLECTION_NAME_MAX_LENGTH, DEFAULT_COLLECTION_NAME
 from filamentcolors.exceptions import UnknownSlugOrID
 from filamentcolors.helpers import (
     ErrorStatusResponse,
@@ -29,6 +30,7 @@ from filamentcolors.helpers import (
     apply_td_range_filter,
     build_data_dict,
     clean_collection_ids,
+    clean_collection_name,
     filter_qs_by_search_string,
     generate_custom_library,
     get_custom_library,
@@ -403,6 +405,10 @@ def swatch_collection(request: HttpRequest, ids: str) -> HttpResponse:
                 cleaned_ids.insert(cleaned_ids.index(starter_id), swatch.id)
             cleaned_ids.remove(starter_id)
 
+    # The name lives in the query string so that nameless URLs keep working.
+    collection_name = clean_collection_name(request.GET.get("name"))
+    title = collection_name or DEFAULT_COLLECTION_NAME
+
     # Now, refetch the collection with the updated ids
     collection = Swatch.objects.filter(id__in=cleaned_ids, published=True)
 
@@ -414,8 +420,11 @@ def swatch_collection(request: HttpRequest, ids: str) -> HttpResponse:
         library=True,
         collection_ids=",".join([str(i) for i in cleaned_ids]),
         show_collection_edit_button=True,
-        title="Your Collection",
-        h1_title="Your Collection",
+        collection_name=collection_name,
+        collection_name_max_length=COLLECTION_NAME_MAX_LENGTH,
+        default_collection_name=DEFAULT_COLLECTION_NAME,
+        title=title,
+        h1_title=title,
     )
 
     return librarysort(request, library=collection, prebuilt_data=data)
@@ -440,6 +449,7 @@ def edit_swatch_collection(request: HttpRequest, ids: str) -> HttpResponse:
         library=True,
         preselect_collection=cleaned_ids,
         preselect_data=list(collection_data),
+        collection_name=clean_collection_name(request.GET.get("name")),
         title="Edit Collection",
     )
     library = get_swatches(data).order_by("-date_published", "-id")
